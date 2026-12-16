@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html><head><base target="_top"><html><head><base target="_top"><script src="/api.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--brand:#7a1fd3;--brand-d:#4a00c8;--bg:#f1f5f9;--txt:#0f172a;--mut:#64748b;--line:#e2e8f0;--red:#dc2626;--grn:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.top{background:linear-gradient(135deg,#c026d3,var(--brand) 45%,var(--brand-d));color:#fff;padding:16px 16px 72px}
+.top-in{max-width:480px;margin:auto;display:flex;align-items:center;gap:12px}
+.chip{background:#fff;border-radius:10px;padding:5px 10px;display:flex;align-items:center;min-height:32px}
+.chip img{height:20px;display:none}
+.chip b{color:var(--brand);letter-spacing:1px}
+.ttl{font-size:14px;font-weight:600;line-height:1.3}
+.wrap{max-width:480px;margin:-54px auto 0;padding:0 14px 40px}
+.card{background:#fff;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 2px 8px rgba(15,23,42,.07)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+small{color:var(--mut);font-size:12px}
+.big{font-size:32px;font-weight:800;margin:6px 0 10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.grid3 small{display:block}
+.grid3 b{font-size:14px}
+.stat{border-radius:16px;padding:14px;margin:10px 0}
+.stat small{display:block;color:inherit;opacity:.85}
+.stat b{font-size:24px}
+.bad{background:#fef2f2;color:#991b1b}
+.good{background:#f0fdf4;color:#166534}
+.info{background:#eff6ff;color:#1e40af}
+.note{background:#fffbeb;color:#92400e;border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+input{font-size:16px;padding:12px;width:100%;border:1px solid var(--line);border-radius:12px;margin:5px 0;background:#fff;color:var(--txt);min-height:46px}
+button{font-size:16px;font-weight:600;padding:13px;width:100%;border:0;border-radius:12px;background:var(--brand);color:#fff;margin:6px 0}
+button:disabled{opacity:.6}
+button.sec{background:#f1e8fc;color:var(--brand-d)}
+.hero input[type=month]{width:auto;min-height:36px;padding:6px 10px;margin:0;font-size:14px}
+details.card summary{font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"+";font-size:22px;color:var(--brand)}
+details.card[open] summary::after{content:"–"}
+details.card[open] summary{margin-bottom:8px}
+h4{margin:0 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--mut);font-weight:600;font-size:12px}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+.bdg{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.pending{background:#fef3c7;color:#92400e}
+.verified{background:#dcfce7;color:#166534}
+.rejected{background:#fee2e2;color:#991b1b}
+p.err{color:var(--red);font-size:14px;margin:6px 0}
+p.ok{color:var(--grn);font-size:14px;font-weight:600;margin:6px 0}
+.foot{text-align:center;color:var(--mut);font-size:12px;margin-top:18px}
+</style></head><body>
+<div class="top"><div class="top-in">
+<div class="chip"><img id="lg" alt=""><b id="lt">ANTERNA</b></div>
+<div class="ttl" id="sub">Dashboard Driver</div>
+</div></div>
+<div class="wrap">
+<div id="login"><div class="card">
+<h3 style="margin:4px 0 8px">Masuk</h3>
+<input id="pin" type="password" inputmode="numeric" placeholder="Masukkan PIN">
+<button onclick="load()">Masuk</button></div></div>
+<div id="out"></div>
+<div class="foot">Anterna · Dashboard Driver</div>
+</div>
+<script>
+google.script.run.withSuccessHandler(u => { if(u){ lg.onload = () => { lg.style.display = 'block'; lt.style.display = 'none'; }; lg.src = u; } }).getLogo();
+const rp = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const gT = () => new Date().toLocaleDateString('sv-SE');
+const gY = () => new Date(Date.now()-864e5).toLocaleDateString('sv-SE');
+let flash = '';
+pin.addEventListener('keydown', e => { if(e.key === 'Enter') load(); });
+
+function load(){
+  const b = document.getElementById('bln');
+  out.innerHTML = '<p style="text-align:center;color:#64748b">Memuat...</p>';
+  google.script.run.withSuccessHandler(show).getData(pin.value, b ? b.value : '');
+}
+
+function show(d){
+  if(d.error){out.innerHTML='<p class="err">'+esc(d.error)+'</p>';return;}
+  login.style.display='none';
+  sub.innerText='Halo, '+d.nama;
+  const s=d.saldo;
+  let st;
+  if(s.tunggakan>0) st='<div class="stat bad"><small>Tunggakan setoran</small><b>'+rp(s.tunggakan)+'</b></div>';
+  else if(s.tunggakan<0) st='<div class="stat info"><small>Kelebihan setor</small><b>'+rp(-s.tunggakan)+'</b></div>';
+  else st='<div class="stat good"><small>Status setoran</small><b>Lunas</b></div>';
+  const pend = s.pending>0 ? '<div class="note">Menunggu verifikasi finance: <b>'+rp(s.pending)+'</b></div>' : '';
+  const pre = Math.max(s.tunggakan - s.pending, 0);
+  const riw = s.list.length
+    ? '<div class="card"><h4>Riwayat setoran</h4><table><tr><th>Tgl</th><th>Jumlah</th><th>Status</th></tr>'
+      + s.list.map(x=>'<tr><td>'+x.tgl+'</td><td>'+rp(x.jumlah)+'</td><td><span class="bdg '+String(x.status).toLowerCase()+'">'+esc(x.status)+'</span>'
+        +(x.catatan?'<br><small>'+esc(x.catatan)+'</small>':'')+'</td></tr>').join('')
+      + '</table></div>'
+    : '';
+  const hari = d.hari.length
+    ? '<table><tr><th>Tgl</th><th>Order</th><th>Potongan</th><th>Bersih</th></tr>'
+      + d.hari.map(h=>'<tr><td>'+h.tgl+'</td><td>'+h.order+'</td><td>'+rp(h.potongan)
+        +'<br><small>'+Number(h.persen).toLocaleString('id-ID')+' + '+Number(h.layanan).toLocaleString('id-ID')+(h.promo>0?' · subsidi −'+Number(h.promo).toLocaleString('id-ID'):'')+'</small></td><td>'+rp(h.bersih)+'</td></tr>').join('')
+      + '</table>'
+    : '<small>Belum ada data bulan ini.</small>';
+  out.innerHTML=(flash?'<p class="ok">'+flash+'</p>':'')
+  +'<div class="card hero"><div class="row"><small>Pendapatan bersih</small>'
+  +'<input type="month" id="bln" value="'+d.bulan+'" onchange="load()"></div>'
+  +'<div class="big">'+rp(d.bersih)+'</div>'
+  +'<div class="grid3"><div><small>Order</small><b>'+d.order+'</b></div>'
+  +'<div><small>Kotor</small><b>'+rp(d.pendapatan)+'</b></div>'
+  +'<div><small>Potongan</small><b>'+rp(d.potongan)+'</b></div></div>'
+  +(d.promo>0?'<div style="margin-top:8px;font-size:13px;line-height:1.6">Subsidi promo ongkir (ditanggung Anterna): <b>'+rp(d.promo)+'</b><br>Wajib setor: <b>'+rp(d.setor)+'</b></div>':'')
+  +'</div>'
+  +st+pend
+  +'<details class="card" open><summary>Input Pendapatan</summary>'
+  +'<input type="date" id="tgl" min="'+gY()+'" max="'+gT()+'" value="'+gT()+'" onchange="cekJumat()">'
+  +'<input type="number" id="ord" inputmode="numeric" placeholder="Total orderan">'
+  +'<input type="number" id="pen" inputmode="numeric" placeholder="Pendapatan KOTOR sebelum potongan (contoh 55000)">'
+  +'<div id="promoBox" style="display:none;background:#f6effd;border-radius:12px;padding:10px;margin:6px 0"><small><b>Promo ongkir Jumat 13.00-15.00</b> (diskon 50%, maks Rp5.000 per order). Isi hanya kalau ada order promo.</small>'
+  +'<input type="number" id="pOrd" inputmode="numeric" placeholder="Jumlah order promo (0 kalau tidak ada)">'
+  +'<input type="number" id="pDis" inputmode="numeric" placeholder="Total diskon yang diberikan ke customer (Rp)"></div>'
+  +'<button id="btnKirim" onclick="kirim()">Kirim</button><div id="msg"></div></details>'
+  +'<details class="card"><summary>Upload Bukti Setoran</summary>'
+  +'<input type="date" id="tglS" max="'+gT()+'" value="'+gT()+'">'
+  +'<input type="number" id="jml" inputmode="numeric" placeholder="Jumlah transfer" value="'+(pre||'')+'">'
+  +'<input type="file" id="foto" accept="image/*">'
+  +'<button id="btnSet" onclick="kirimSetoran()">Kirim Bukti</button><div id="msgS"></div></details>'
+  +riw
+  +'<button id="btnSlip" class="sec" onclick="slip()">Download Slip PDF</button>'
+  +'<div class="card"><h4>Rincian harian</h4>'+hari+'</div>';
+  cekJumat();
+  flash='';
+}
+
+function cekJumat(){
+  const t = document.getElementById('tgl'), b = document.getElementById('promoBox');
+  if(!t || !b || !t.value) return;
+  b.style.display = new Date(t.value + 'T00:00:00').getDay() === 5 ? 'block' : 'none';
+}
+
+function kirim(){
+  const btn=document.getElementById('btnKirim'), msg=document.getElementById('msg');
+  const t=document.getElementById('tgl').value, o=document.getElementById('ord').value, p=document.getElementById('pen').value;
+  const pb=document.getElementById('promoBox');
+  const jumat = pb && pb.style.display !== 'none';
+  const po = jumat ? (document.getElementById('pOrd').value || '0') : '0';
+  const pd = jumat ? (document.getElementById('pDis').value || '0') : '0';
+  if(!t||!o||!p){msg.innerHTML='<p class="err">Lengkapi semua kolom</p>';return;}
+  let q = 'Kirim '+o+' order, '+rp(p)+' untuk tanggal '+t+'?';
+  if(Number(po)>0) q += '\nPromo ongkir: '+po+' order, diskon '+rp(pd)+'.';
+  if(!confirm(q)) return;
+  btn.disabled=true; btn.innerText='Mengirim...';
+  google.script.run
+    .withSuccessHandler(r=>{
+      if(r.error){btn.disabled=false;btn.innerText='Kirim';msg.innerHTML='<p class="err">'+esc(r.error)+'</p>';return;}
+      flash='Pendapatan berhasil tersimpan.';
+      google.script.run.withSuccessHandler(show).getData(pin.value,'');
+    })
+    .withFailureHandler(e=>{btn.disabled=false;btn.innerText='Kirim';msg.innerHTML='<p class="err">Gagal: '+esc(e.message)+'</p>';})
+    .submitInput(pin.value,t,o,p,po,pd);
+}
+
+function resizeImg(file, cb){
+  const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const s=Math.min(1,1200/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');
+    c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(url);
+    cb(c.toDataURL('image/jpeg',0.7).split(',')[1]);
+  };
+  img.onerror=()=>cb(null);
+  img.src=url;
+}
+
+function kirimSetoran(){
+  const btn=document.getElementById('btnSet'), msg=document.getElementById('msgS');
+  const f=document.getElementById('foto').files[0];
+  const t=document.getElementById('tglS').value, j=document.getElementById('jml').value;
+  if(!f||!t||!j){msg.innerHTML='<p class="err">Isi tanggal, jumlah, dan pilih foto bukti</p>';return;}
+  if(!confirm('Kirim bukti setoran '+rp(j)+' tanggal '+t+'?')) return;
+  btn.disabled=true; btn.innerText='Mengirim...';
+  resizeImg(f, b64=>{
+    if(!b64){btn.disabled=false;btn.innerText='Kirim Bukti';msg.innerHTML='<p class="err">Foto tidak terbaca, coba foto lain</p>';return;}
+    google.script.run
+      .withSuccessHandler(r=>{
+        if(r.error){btn.disabled=false;btn.innerText='Kirim Bukti';msg.innerHTML='<p class="err">'+esc(r.error)+'</p>';return;}
+        flash='Bukti terkirim, menunggu verifikasi finance.';
+        google.script.run.withSuccessHandler(show).getData(pin.value,'');
+      })
+      .withFailureHandler(e=>{btn.disabled=false;btn.innerText='Kirim Bukti';msg.innerHTML='<p class="err">Gagal: '+esc(e.message)+'</p>';})
+      .submitSetoran(pin.value,t,j,b64);
+  });
+}
+
+function slip(){
+  const btn=document.getElementById('btnSlip');
+  btn.disabled=true; btn.innerText='Membuat PDF...';
+  google.script.run
+    .withSuccessHandler(r=>{btn.disabled=false;btn.innerText='Download Slip PDF';dl(r);})
+    .withFailureHandler(e=>{btn.disabled=false;btn.innerText='Download Slip PDF';alert('Gagal: '+e.message);})
+    .getSlip(pin.value, document.getElementById('bln').value);
+}
+
+function dl(r){
+  if(r.error){alert(r.error);return;}
+  const bin=atob(r.data), arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([arr],{type:'application/pdf'}));
+  const a=document.createElement('a');
+  a.href=url; a.download=r.name; a.target='_blank';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+(function(){
+  const SK = 'anterna_driver', TTL = 30*864e5;
+  const get = () => { try { const o = JSON.parse(localStorage.getItem(SK) || 'null'); if(o && o.e > Date.now()) return o.p; localStorage.removeItem(SK); } catch(e){} return ''; };
+  const put = p => { try { localStorage.setItem(SK, JSON.stringify({p:p, e:Date.now()+TTL})); } catch(e){} };
+  const del = () => { try { localStorage.removeItem(SK); } catch(e){} };
+  const sub0 = sub.innerText;
+  const lo = document.createElement('a');
+  lo.href = '#'; lo.textContent = ' · Keluar'; lo.style.cssText = 'display:none;color:inherit';
+  lo.onclick = e => { e.preventDefault(); del(); pin.value = ''; out.innerHTML = ''; login.style.display = ''; sub.innerText = sub0; lo.style.display = 'none'; };
+  document.querySelector('.foot').appendChild(lo);
+  const orig = show;
+  show = function(d){
+    if(d && d.error){ del(); login.style.display = ''; lo.style.display = 'none'; }
+    else { put(pin.value); lo.style.display = 'inline'; }
+    orig(d);
+  };
+  const p = get();
+  if(p){ pin.value = p; login.style.display = 'none'; load(); }
+})();
+</script></body></html>
